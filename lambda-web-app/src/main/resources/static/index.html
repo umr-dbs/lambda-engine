@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lambda Engine Console</title>
+<style>
+  :root {
+    --ink:#11232F; --paper:#F7F6F2; --card:#FFFFFF; --rule:#E3E1DA; --soft:#F0EFEA;
+    --body:#55606B; --teal:#1F6F78; --teal-soft:#E8F1F1; --amber:#9A5B0E; --amber-soft:#FBF1E2;
+    --red:#A23B33;
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.55 "IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+    display:grid; grid-template-columns:232px 1fr; grid-template-rows:auto 1fr;
+    grid-template-areas:"brand top" "nav main";
+  }
+  /* ---------- chrome ---------- */
+  .brand { grid-area:brand; background:var(--ink); color:#fff; padding:18px 20px; }
+  .brand h1 { margin:0; font-size:17px; font-weight:600; letter-spacing:.01em; }
+  .brand p { margin:2px 0 0; font-size:12px; color:#9FB3BC; }
+  .top {
+    grid-area:top; background:var(--card); border-bottom:1px solid var(--rule);
+    padding:12px 28px; display:flex; align-items:center; gap:26px; flex-wrap:wrap;
+  }
+  nav { grid-area:nav; background:var(--ink); padding:10px 0 24px; }
+  nav button {
+    display:block; width:100%; text-align:left; background:none; border:0; cursor:pointer;
+    color:#C7D5DA; font:inherit; font-size:14px; padding:9px 20px; border-left:3px solid transparent;
+  }
+  nav button:hover { color:#fff; background:rgba(255,255,255,.05); }
+  nav button.active { color:#fff; background:rgba(255,255,255,.08); border-left-color:#4FB3BD; }
+  nav .group { color:#6E838C; font-size:11px; letter-spacing:.09em; text-transform:uppercase;
+               padding:16px 20px 6px; }
+  main { grid-area:main; padding:24px 28px 56px; overflow:auto; }
+  /* ---------- bits ---------- */
+  .stat b { display:block; font-size:19px; font-weight:600; line-height:1.2; }
+  .stat span { font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--body); }
+  .pill { font-size:12px; padding:3px 10px; border-radius:999px; background:var(--soft); color:var(--body); }
+  .pill.on { background:var(--teal-soft); color:var(--teal); font-weight:600; }
+  .page { display:none; }
+  .page.active { display:block; }
+  .page > h2 { margin:0 0 4px; font-size:21px; font-weight:600; }
+  .page > p.lede { margin:0 0 20px; color:var(--body); max-width:70ch; }
+  .card {
+    background:var(--card); border:1px solid var(--rule); border-radius:12px;
+    padding:18px 20px; margin-bottom:18px;
+  }
+  .card h3 { margin:0 0 4px; font-size:14px; font-weight:600; letter-spacing:.05em;
+             text-transform:uppercase; color:var(--teal); }
+  .card p.hint { margin:0 0 14px; color:var(--body); font-size:13px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .field { display:flex; flex-direction:column; gap:4px; flex:1 1 200px; }
+  .field.wide { flex:1 1 100%; }
+  label { font-size:12px; color:var(--body); font-weight:600; }
+  input,select,textarea {
+    font:inherit; padding:8px 10px; border:1px solid var(--rule); border-radius:8px;
+    background:var(--paper); color:var(--ink); width:100%;
+  }
+  textarea { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:12.5px;
+             min-height:76px; resize:vertical; }
+  input:focus,select:focus,textarea:focus { outline:2px solid var(--teal-soft); border-color:var(--teal); }
+  button.act {
+    font:inherit; font-weight:600; padding:8px 16px; border-radius:8px; cursor:pointer;
+    border:1px solid var(--rule); background:var(--paper); color:var(--ink); white-space:nowrap;
+  }
+  button.act:hover { border-color:var(--teal); color:var(--teal); }
+  button.act.primary { background:var(--teal); border-color:var(--teal); color:#fff; }
+  button.act.primary:hover { background:#1A5D65; color:#fff; }
+  button.act.danger:hover { border-color:var(--red); color:var(--red); }
+  button.act.small { padding:4px 10px; font-size:12px; font-weight:500; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:600; color:var(--body); padding:7px 8px;
+       border-bottom:1px solid var(--rule); font-size:12px; letter-spacing:.03em; }
+  td { padding:7px 8px; border-bottom:1px solid var(--soft); vertical-align:top; }
+  tr.click:hover { background:var(--teal-soft); cursor:pointer; }
+  .mono { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:12px; }
+  .muted { color:var(--body); }
+  .tag { font-weight:600; color:var(--amber); }
+  .kind { font-size:11px; padding:2px 7px; border-radius:999px; background:var(--soft); color:var(--body); }
+  .kind.input { background:var(--teal-soft); color:var(--teal); }
+  .kind.result { background:var(--amber-soft); color:var(--amber); }
+  .scroll { max-height:340px; overflow:auto; }
+  #toast {
+    position:fixed; right:22px; bottom:22px; max-width:420px; padding:12px 16px; border-radius:10px;
+    background:var(--ink); color:#fff; font-size:13.5px; opacity:0; transform:translateY(8px);
+    transition:.18s; pointer-events:none; z-index:50; box-shadow:0 6px 24px rgba(0,0,0,.18);
+  }
+  #toast.show { opacity:1; transform:none; }
+  #toast.bad { background:var(--red); }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .spacer { margin-left:auto; }
+  .asof { font-size:11px; color:var(--body); letter-spacing:.03em; }
+  button.act.count { font-variant-numeric:tabular-nums; text-align:left; line-height:1.25; }
+  button.act.count .at { display:block; font-size:10px; font-weight:500; color:var(--body); }
+  @media (max-width:1100px){ .split{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div class="brand">
+  <h1>Lambda Engine</h1>
+  <p>Console</p>
+</div>
+
+<div class="top">
+  <span class="stat"><b id="s-streams">0</b><span>streams</span></span>
+  <span class="stat"><b id="s-subs">0</b><span>subscriptions</span></span>
+  <span class="stat"><b id="s-produced">0</b><span>events in</span></span>
+  <span class="stat"><b id="s-alerts">0</b><span>results out</span></span>
+  <span class="stat"><b id="s-systime">0</b><span>system time</span></span>
+  <span class="stat"><b id="s-size">0</b><span>on disk</span></span>
+  <span id="s-running" class="pill" hidden>scenario stopped</span>
+  <span class="spacer"></span>
+  <span class="asof" id="s-asof"></span>
+  <button class="act small" onclick="manualRefresh()">Refresh</button>
+</div>
+
+<nav>
+  <div class="group">Engine</div>
+  <button data-page="overview" class="active">Overview</button>
+  <button data-page="streams">Streams</button>
+  <button data-page="subscriptions">Subscriptions</button>
+  <button data-page="push">Send events</button>
+  <div class="group">Ask</div>
+  <button data-page="alerts">Live results</button>
+  <button data-page="query">Query &amp; what-if</button>
+  <button data-page="verify">Verify</button>
+  <div class="group">More</div>
+  <button data-page="sample">Sample workload</button>
+</nav>
+
+<main>
+  <!-- ================= OVERVIEW ================= -->
+  <section class="page active" id="page-overview">
+    <h2>Overview</h2>
+    <p class="lede">One process: storage, processing and this interface. Every event that comes in is
+      written to the journal and handed to the subscriptions; every result keeps the interval it came from.</p>
+
+    <div class="card" id="ov-empty" hidden>
+      <h3>An empty engine</h3>
+      <p class="hint">Nothing is registered yet, which is how a clean run starts.
+        Register a stream under <b>Streams</b>, send it events under <b>Send events</b>, and give it a
+        standing query under <b>Subscriptions</b>. To watch something already built instead, load the
+        card workload under <b>More &rsaquo; Sample workload</b>.</p>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>Streams</h3>
+        <div class="scroll"><table><thead><tr><th>Name</th><th>Kind</th></tr></thead>
+          <tbody id="ov-streams"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Subscriptions</h3>
+        <div class="scroll"><table><thead><tr><th>Tag</th></tr></thead>
+          <tbody id="ov-subs"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Where it lives</h3>
+      <p class="hint mono" id="ov-dir">&nbsp;</p>
+    </div>
+  </section>
+
+  <!-- ================= STREAMS ================= -->
+  <section class="page" id="page-streams">
+    <h2>Streams</h2>
+    <p class="lede">A stream is a named, typed sequence of events. Registering one creates it in the
+      storage engine and the processing engine at the same time.</p>
+
+    <div class="card">
+      <h3>Register a stream</h3>
+      <p class="hint">Schema is a comma separated list of <span class="mono">name:TYPE</span> —
+        INTEGER, LONG, FLOAT, DOUBLE, STRING, BOOLEAN, BYTE, SHORT.
+        Keep numeric values under 65 536: the attention index cannot index above that.</p>
+      <div class="row">
+        <div class="field"><label>Stream name</label>
+          <input id="st-name" placeholder="SENSORS"></div>
+        <div class="field" style="flex:2 1 320px"><label>Schema</label>
+          <input id="st-schema" class="mono" placeholder="reading:INTEGER, sensorId:INTEGER"></div>
+        <button class="act primary" onclick="registerStream()">Register</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Clustered index</h3>
+      <p class="hint">Many low-rate streams can share one index instead of each paying for a file of
+        its own. Give the streams as a comma separated list; they all take the same schema.</p>
+      <div class="row">
+        <div class="field"><label>Index name</label><input id="ci-name" placeholder="SENSOR_INDEX"></div>
+        <div class="field"><label>Streams</label>
+          <input id="ci-streams" class="mono" placeholder="S1, S2, S3"></div>
+        <div class="field"><label>Schema</label>
+          <input id="ci-schema" class="mono" placeholder="reading:INTEGER"></div>
+        <button class="act primary" onclick="registerClustered()">Register</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>All streams</h3>
+      <p class="hint">A stream either has a file of its own or shares one with the other members
+        of a clustered index, which is what the third column shows.
+        Counting is per stream and on request: the skip list has to be walked end to end, so a count
+        is a full scan and never runs on a timer. The number is what was there at the moment you
+        asked &mdash; on a live stream it is already behind.</p>
+      <table><thead><tr><th>Name</th><th>Kind</th><th>Clustered index</th><th>Schema</th>
+        <th>Events</th><th></th></tr></thead>
+        <tbody id="st-table"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ================= SUBSCRIPTIONS ================= -->
+  <section class="page" id="page-subscriptions">
+    <h2>Subscriptions</h2>
+    <p class="lede">A subscription is a standing query. Its results become a stream of their own,
+      named after the tag, and every result carries the interval of inputs behind it.</p>
+
+    <div class="card">
+      <h3>Add a subscription</h3>
+      <p class="hint">The MATCH clause decides which streams feed it: any stream whose schema fits.
+        A STRING attribute cannot appear inside MATCH — match on the numeric ones.</p>
+      <div class="row">
+        <div class="field"><label>Tag</label><input id="sub-tag" placeholder="HIGH_READING"></div>
+        <div class="field" style="flex:2 1 260px"><label>Label (optional)</label>
+          <input id="sub-label" placeholder="Anything over 900"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="field wide"><label>Deliver results to</label>
+          <input id="sub-url" class="mono" placeholder="leave empty for this console"></div>
+      </div>
+      <p class="hint" style="margin:6px 0 0">Left empty, results go to this console at
+        <span class="mono">/api/results/&lt;tag&gt;</span> and appear on <b>Live results</b>.
+        Give a URL of your own and the engine posts there instead &mdash; the console never sees
+        those results, so the live page stays quiet for that tag. Either way they are still stored
+        in the tag&rsquo;s own stream and can be read back and verified.</p>
+      <div class="row" style="margin-top:12px">
+        <div class="field wide"><label>Query</label>
+          <textarea id="sub-query" class="mono">SELECT * FROM MATCH(reading:INTEGER) WHERE reading > 900</textarea></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="act primary" onclick="subscribe()">Subscribe</button>
+        <button class="act small" onclick="example('filter')">Filter example</button>
+        <button class="act small" onclick="example('window')">Window example</button>
+        <button class="act small" onclick="example('pattern')">Pattern example</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Change a subscription</h3>
+      <p class="hint">Adjusting replaces the query behind a tag and records the change, so the result
+        stream keeps its history.</p>
+      <div class="row">
+        <div class="field"><label>Tag</label><input id="adj-tag" placeholder="HIGH_READING"></div>
+        <div class="field" style="flex:3 1 400px"><label>New query</label>
+          <input id="adj-query" class="mono" placeholder="SELECT * FROM MATCH(reading:INTEGER) WHERE reading > 500"></div>
+        <button class="act" onclick="adjust()">Adjust</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Running subscriptions</h3>
+      <table><thead><tr><th>Tag</th><th>Query</th><th>Sources</th>
+        <th>Results delivered to</th><th></th></tr></thead>
+        <tbody id="sub-table"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ================= PUSH ================= -->
+  <section class="page" id="page-push">
+    <h2>Send events</h2>
+    <p class="lede">Hand events to the engine by hand. Values are comma separated and must match the
+      stream&rsquo;s schema, in order.</p>
+
+    <div class="card">
+      <h3>Push</h3>
+      <div class="row">
+        <div class="field"><label>Stream</label><select id="pe-stream"></select></div>
+        <div class="field" style="flex:2 1 300px"><label>Values</label>
+          <input id="pe-values" class="mono" placeholder="7, 1, 9000"></div>
+        <div class="field" style="flex:0 1 110px"><label>Repeat</label>
+          <input id="pe-count" type="number" min="1" value="1"></div>
+        <button class="act primary" onclick="pushEvent()">Send</button>
+      </div>
+      <p class="hint" id="pe-schema" style="margin-top:10px">&nbsp;</p>
+    </div>
+
+    <div class="card">
+      <h3>Recent events</h3>
+      <div class="row" style="margin-bottom:12px">
+        <div class="field"><label>Stream</label><select id="ev-stream"></select></div>
+        <div class="field" style="flex:0 1 110px"><label>How many</label>
+          <input id="ev-limit" type="number" min="1" value="25"></div>
+        <button class="act" onclick="loadEvents()">Show</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>System time</th><th>Application time</th><th>Event</th><th>Provenance</th></tr></thead>
+        <tbody id="ev-table"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= ALERTS ================= -->
+  <section class="page" id="page-alerts">
+    <h2>Live results</h2>
+    <p class="lede">Every result the moment it is produced. Click one to ask the journal which events
+      caused it.</p>
+    <div class="split">
+      <div class="card">
+        <h3>Feed</h3>
+        <div class="scroll"><table><thead><tr><th>Tag</th><th>System time</th><th>Result</th></tr></thead>
+          <tbody id="alert-table"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Evidence</h3>
+        <div id="alert-evidence" class="scroll"><p class="muted">Pick a result on the left.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= QUERY ================= -->
+  <section class="page" id="page-query">
+    <h2>Query &amp; what-if</h2>
+    <p class="lede">Both read stored history, and they take different FROM clauses.
+      <b>Query</b> reads <i>one named stream</i> back: <span class="mono">FROM SENSORS</span>.
+      <b>What-if</b> runs a rule that was never subscribed over <i>every stream that fits</i>:
+      <span class="mono">FROM MATCH(&hellip;)</span> — the question you cannot ask a system that threw
+      its stream away.</p>
+
+    <div class="card">
+      <h3>Ad-hoc query</h3>
+      <p class="hint">Use the matching example button if you are unsure: a MATCH clause in a plain
+        query fails with <span class="mono">No such stream</span>, and a stream name in a what-if
+        matches nothing.</p>
+      <div class="row">
+        <div class="field wide"><label>Query</label>
+          <textarea id="q-text" class="mono">SELECT * FROM SENSORS WHERE reading > 900</textarea></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field" style="flex:0 1 180px"><label>From system time</label>
+          <input id="q-from" type="number" value="0"></div>
+        <div class="field" style="flex:0 1 180px"><label>To system time</label>
+          <input id="q-to" type="number" placeholder="leave empty for all"></div>
+        <button class="act primary" onclick="runQuery()">Run query</button>
+        <button class="act" onclick="runWhatIf()">Run as what-if</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="act small" onclick="queryExample('query')">Query example</button>
+        <button class="act small" onclick="queryExample('whatif')">What-if example</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Result <span class="muted mono" id="q-count"></span></h3>
+      <div class="scroll"><table><thead><tr><th>System time</th><th>Application time</th><th>Event</th></tr></thead>
+        <tbody id="q-table"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= VERIFY ================= -->
+  <section class="page" id="page-verify">
+    <h2>Verify</h2>
+    <p class="lede">Give a result&rsquo;s tag and system time, and the engine reads the inputs back out
+      of the journal: a lookup and a short read, not a scan.</p>
+
+    <div class="card">
+      <h3>Look up a result</h3>
+      <div class="row">
+        <div class="field"><label>Tag</label><select id="v-tag"></select></div>
+        <div class="field"><label>System time</label><input id="v-time" type="number" class="mono"></div>
+        <button class="act primary" onclick="runVerify()">Verify</button>
+        <button class="act" onclick="loadResultsForTag()">List results</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>Stored results</h3>
+        <div class="scroll"><table><thead><tr><th>System time</th><th>Result</th><th>Provenance</th></tr></thead>
+          <tbody id="v-results"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Evidence</h3>
+        <div id="v-evidence" class="scroll"><p class="muted">Nothing checked yet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SAMPLE ================= -->
+  <section class="page" id="page-sample">
+    <h2>Sample workload</h2>
+    <p class="lede">A worked example, if you would rather look at something than build it. It is not
+      created on startup: the first button below registers it, and from then on it is an ordinary part
+      of this engine &mdash; removable like anything else.</p>
+
+    <div class="card">
+      <h3>What it creates</h3>
+      <p class="hint">One stream, <span class="mono">CARD_EVENTS(cardId:INTEGER, txnType:INTEGER,
+        amount:LONG)</span>, and three standing queries over it:</p>
+      <table>
+        <thead><tr><th>Tag</th><th>Fires on</th></tr></thead>
+        <tbody>
+          <tr><td class="tag">BIG_WITHDRAWAL</td><td class="muted">A single withdrawal over 5 000</td></tr>
+          <tr><td class="tag">SPENDING_BURST</td><td class="muted">Over 20 000 withdrawn by one card within a second</td></tr>
+          <tr><td class="tag">PIN_STREAK</td><td class="muted">Three wrong PINs in a row on the same card</td></tr>
+        </tbody>
+      </table>
+      <div class="row" style="margin-top:14px">
+        <button class="act primary" onclick="api('/api/sample/load','POST')">Create it</button>
+        <span class="pill" id="sample-state">not loaded</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Drive it</h3>
+      <p class="hint">The generator pushes random card activity until stopped; an injection sends one
+        case so you can watch a single rule fire. Either creates the workload first if it is not there.
+        Results arrive on <b>Live results</b>.</p>
+      <div class="row">
+        <button class="act primary" onclick="api('/api/start?rate=50','POST')">Start generator</button>
+        <button class="act" onclick="api('/api/stop','POST')">Stop</button>
+        <button class="act" onclick="api('/api/inject?kind=big&cardId=7','POST')">Inject big withdrawal</button>
+        <button class="act" onclick="api('/api/inject?kind=burst&cardId=7','POST')">Inject spending burst</button>
+        <button class="act" onclick="api('/api/inject?kind=pin&cardId=7','POST')">Inject PIN streak</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let streamCache = [], subCache = [];
+
+/* ---------------- navigation ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  $('page-' + b.dataset.page).classList.add('active');
+  if (b.dataset.page === 'sample') refresh();
+});
+
+/* ---------------- plumbing ---------------- */
+function toast(message, bad) {
+  const el = $('toast');
+  el.textContent = message;
+  el.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = '', 3600);
+}
+
+async function call(url, method, body) {
+  const options = { method: method || 'GET' };
+  if (body) { options.headers = {'Content-Type':'application/json'}; options.body = JSON.stringify(body); }
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || response.statusText);
+  return data;
+}
+
+async function api(url, method, body, message) {
+  try {
+    const data = await call(url, method, body);
+    toast(message || data.message || 'Done.');
+    await refresh();
+    return data;
+  } catch (e) { toast(e.message, true); throw e; }
+}
+
+/* ---------------- talking to /queue ----------------
+   Every engine operation goes through QueueTransactionController, the same API any other
+   client would use. These helpers turn what the page shows into what it expects. */
+
+const NUMERIC = ['INTEGER','LONG','FLOAT','DOUBLE','BYTE','SHORT'];
+
+/** "reading:INTEGER, sensorId:INTEGER" -> [{name,type}, ...] */
+function parseSchema(spec) {
+  const parts = (spec || '').split(',').filter(p => p.trim());
+  if (!parts.length) throw new Error("A schema looks like 'name:INTEGER, other:LONG'.");
+  return parts.map(part => {
+    const pair = part.split(':').map(x => (x || '').trim());
+    if (pair.length !== 2 || !pair[0] || !pair[1])
+      throw new Error("Cannot read attribute '" + part.trim() + "'; it should be name:TYPE.");
+    return { name: pair[0], type: pair[1].toUpperCase() };
+  });
+}
+
+/** "7, 1, 9000" against a stream's schema -> an event the insert endpoint accepts. */
+function buildEvent(schemaSpec, csv, time) {
+  const attributes = parseSchema(schemaSpec);
+  const values = (csv || '').split(',');
+  if (values.length !== attributes.length)
+    throw new Error('The stream wants ' + attributes.length + ' value(s): ' + schemaSpec);
+  const event = { tstart: time };
+  attributes.forEach((attribute, i) => {
+    const raw = values[i].trim();
+    if (NUMERIC.includes(attribute.type)) {
+      const number = Number(raw);
+      if (raw === '' || Number.isNaN(number))
+        throw new Error("'" + raw + "' is not a number for " + attribute.name + ':' + attribute.type);
+      event[attribute.name] = number;
+    } else if (attribute.type === 'BOOLEAN') {
+      event[attribute.name] = raw.toLowerCase() === 'true';
+    } else {
+      event[attribute.name] = raw;
+    }
+  });
+  return event;
+}
+
+/** An event as the engine serializes it, split into times and payload.
+    The engine writes the two timestamps in lower case, beside the attributes. */
+const TIME_FIELDS = ['tstart','tend','systemtime'];
+function splitEvent(event) {
+  const payload = {};
+  for (const [key, value] of Object.entries(event))
+    if (!TIME_FIELDS.includes(key.toLowerCase())) payload[key] = value;
+  return {
+    systemTime: event.systemTime === undefined ? '' : event.systemTime,
+    applicationTime: event.tstart,
+    payload
+  };
+}
+
+const fmt = n => Number(n).toLocaleString();
+const bytes = n => n > 1048576 ? (n/1048576).toFixed(1)+' MB'
+                 : n > 1024 ? (n/1024).toFixed(0)+' KB' : n+' B';
+
+/* ---------------- refresh ----------------
+   Everything polled here is cheap to ask for. Event counts are not, so they are not here:
+   see countStream(). Twenty seconds is slow enough to stay out of the way; the Refresh button
+   is for when that is too long to wait. */
+let counts = {};
+
+async function refresh() {
+  const [status, streams, subs] = await Promise.all([
+    call('/api/status'), call('/api/streams'), call('/api/subscriptions')]);
+  streamCache = streams; subCache = subs;
+
+  // The headline is what has been built here. The engine's own two bookkeeping streams are real
+  // streams and the Streams page lists them, but counting them makes a clean run read as "2".
+  const inputs = streams.filter(s => s.kind !== 'bookkeeping');
+  $('s-streams').textContent = fmt(inputs.length);
+  $('s-subs').textContent = fmt(status.subscriptionCount);
+  $('s-produced').textContent = fmt(status.produced);
+  $('s-alerts').textContent = fmt(status.alerts);
+  // Before the first event there is no system time, and the engine says so with -1.
+  $('s-systime').textContent = status.lastSystemTime < 0 ? '—' : fmt(status.lastSystemTime);
+  $('s-size').textContent = bytes(status.storageBytes);
+  // The generator belongs to the sample workload, so say nothing about it until that exists.
+  $('s-running').hidden = !status.sampleLoaded;
+  $('s-running').textContent = status.running ? 'generator running' : 'generator stopped';
+  $('s-running').className = 'pill' + (status.running ? ' on' : '');
+  $('s-asof').textContent = 'as of ' + new Date().toLocaleTimeString();
+  $('ov-dir').textContent = status.directory;
+  $('sample-state').textContent = status.sampleLoaded ? 'loaded' : 'not loaded';
+  $('sample-state').className = 'pill' + (status.sampleLoaded ? ' on' : '');
+
+  $('ov-empty').hidden = inputs.length > 0 || subs.length > 0;
+  $('ov-streams').innerHTML = inputs.map(s =>
+    `<tr><td class="mono">${s.name}</td><td><span class="kind ${s.kind}">${s.kind}</span></td></tr>`).join('')
+    || '<tr><td class="muted">No streams yet.</td></tr>';
+  $('ov-subs').innerHTML = subs.map(s =>
+    `<tr><td class="tag">${s.tag}</td></tr>`).join('')
+    || '<tr><td class="muted">No subscriptions yet.</td></tr>';
+
+  renderStreams();
+
+  $('sub-table').innerHTML = subs.map(s =>
+    `<tr><td class="tag">${s.tag}</td><td class="mono muted">${s.query}</td>
+         <td class="mono">${(s.sources||[]).join(', ')}</td>
+         <td class="mono muted" style="font-size:11px">${s.resultUrl || '—'}
+           ${s.ownSink ? '' : '<span class="kind">elsewhere</span>'}</td>
+         <td><button class="act small danger" onclick="unsubscribe('${s.tag}')">Unsubscribe</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">No subscriptions yet.</td></tr>';
+
+  fillSelect('pe-stream', streams.filter(s => s.kind === 'input').map(s => s.name));
+  fillSelect('ev-stream', streams.map(s => s.name));
+  fillSelect('v-tag', subs.map(s => s.tag));
+  showSchema();
+}
+
+function manualRefresh() {
+  refresh().then(() => toast('Refreshed.')).catch(e => toast(e.message, true));
+}
+
+/** Rebuilt from the cache, so a count taken earlier survives a refresh instead of being re-run. */
+function renderStreams() {
+  $('st-table').innerHTML = streamCache.map(s => {
+    const counted = counts[s.name];
+    const cell = counted
+      ? `<button class="act small count" title="Count again" onclick="countStream('${s.name}')"
+           >${fmt(counted.value)}<span class="at">at ${counted.at}</span></button>`
+      : `<button class="act small" onclick="countStream('${s.name}')">Count</button>`;
+    return `<tr><td class="mono">${s.name}</td><td><span class="kind ${s.kind}">${s.kind}</span></td>
+         <td class="mono">${s.index ? '<span class="kind">' + s.index + '</span>' : '<span class="muted">own file</span>'}</td>
+         <td class="mono muted">${s.schema}</td>
+         <td>${cell}</td>
+         <td><button class="act small danger" onclick="removeStream('${s.name}')">Remove</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">No streams yet.</td></tr>';
+}
+
+/** Counting walks the skip list end to end. It happens when asked, for one stream, and the answer
+    is stamped with the time it was true - on a live stream it is stale as soon as it is drawn. */
+async function countStream(name) {
+  try {
+    const data = await call('/queue/streams/' + encodeURIComponent(name) + '/count');
+    counts[name] = { value: data.eventCount, at: new Date().toLocaleTimeString() };
+    renderStreams();
+  } catch (e) { toast(e.message, true); }
+}
+
+function fillSelect(id, values) {
+  const select = $(id), previous = select.value;
+  select.innerHTML = values.map(v => `<option>${v}</option>`).join('');
+  if (values.includes(previous)) select.value = previous;
+}
+
+function showSchema() {
+  const name = $('pe-stream').value;
+  const stream = streamCache.find(s => s.name === name);
+  $('pe-schema').textContent = stream ? 'Expected: ' + stream.schema : '';
+}
+$('pe-stream').onchange = showSchema;
+
+/* ---------------- streams ---------------- */
+async function registerStream() {
+  const name = $('st-name').value.trim().toUpperCase();
+  try {
+    await api('/queue/streams','POST',
+      { name, schema: parseSchema($('st-schema').value) }, 'Registered stream ' + name + '.');
+    $('st-name').value = ''; $('st-schema').value = '';
+  } catch (e) { toast(e.message, true); }
+}
+async function registerClustered() {
+  const indexName = $('ci-name').value.trim().toUpperCase();
+  try {
+    const streamNames = $('ci-streams').value.split(',')
+      .map(s => s.trim().toUpperCase()).filter(s => s);
+    if (!streamNames.length) throw new Error('Name at least one stream for the index.');
+    await api('/queue/streams/clustered','POST',
+      { indexName, streamNames, schema: parseSchema($('ci-schema').value) },
+      'Registered clustered index ' + indexName + '.');
+    $('ci-name').value = ''; $('ci-streams').value = ''; $('ci-schema').value = '';
+  } catch (e) { toast(e.message, true); }
+}
+async function removeStream(name) {
+  if (confirm('Remove stream ' + name + '? Its events go with it.'))
+    api('/queue/streams/' + encodeURIComponent(name),'DELETE',null,'Removed stream ' + name + '.');
+}
+
+/* ---------------- subscriptions ---------------- */
+const EXAMPLES = {
+  filter: 'SELECT * FROM MATCH(sensorId:INTEGER, reading:INTEGER) WHERE reading > 900',
+  window: 'SELECT SUM(reading) AS total FROM MATCH(sensorId:INTEGER, reading:INTEGER)\n'
+        + ' WHERE reading > 0 GROUP BY sensorId WINDOW(TIME 1000 MILLISECONDS)',
+  pattern:'SELECT sensorId FROM MATCH(sensorId:INTEGER, reading:INTEGER)\n'
+        + ' MATCH_RECOGNIZE(MEASURES A.sensorId AS sensorId PATTERN A B C\n'
+        + ' DEFINE A AS reading > 900, B AS reading > 900, C AS reading > 900\n'
+        + ' PARTITION BY sensorId WITHIN 5000 MILLISECONDS)'
+};
+function example(kind) { $('sub-query').value = EXAMPLES[kind]; }
+
+/**
+ * Subscribes through the engine API. Without a URL of its own it points at this console, which is
+ * what puts the results on the live feed; with one, the engine posts there instead and this page
+ * never sees them. The engine treats both the same way — it is one field in the request.
+ */
+async function subscribe() {
+  const tag = $('sub-tag').value.trim().toUpperCase();
+  try {
+    if (!tag) throw new Error('A tag is required.');
+    const custom = $('sub-url').value.trim();
+    const url = custom || (await call('/api/sink?tag=' + encodeURIComponent(tag))).url;
+    await api('/queue/subscriptions','POST',
+      { tag, query:$('sub-query').value, url },
+      'Subscribed ' + tag + '; results go to ' + url
+        + (custom ? ' — not to this console, so the live page stays quiet for it.' : '.'));
+    if ($('sub-label').value.trim())
+      await call('/api/label','POST',{ tag, label:$('sub-label').value });
+    $('sub-tag').value = ''; $('sub-label').value = ''; $('sub-url').value = '';
+  } catch (e) { toast(e.message, true); }
+}
+function unsubscribe(tag) {
+  if (confirm('Unsubscribe ' + tag + '?'))
+    api('/queue/subscriptions/' + encodeURIComponent(tag),'DELETE',null,'Unsubscribed ' + tag + '.');
+}
+async function adjust() {
+  const tag = $('adj-tag').value.trim().toUpperCase();
+  await api('/queue/subscriptions/' + encodeURIComponent(tag),'PUT',
+    { query:$('adj-query').value }, 'Adjusted ' + tag + '.');
+}
+
+/* ---------------- events ---------------- */
+async function pushEvent() {
+  const name = $('pe-stream').value;
+  try {
+    const stream = streamCache.find(s => s.name === name);
+    if (!stream) throw new Error('Pick a stream first.');
+    const repeats = Math.max(1, parseInt($('pe-count').value || '1', 10));
+    const events = [];
+    for (let i = 0; i < repeats; i++)
+      events.push(buildEvent(stream.schema, $('pe-values').value, Date.now()));
+    await api('/queue/insert?await=true','POST', { name, events },
+      'Sent ' + repeats + ' event(s) to ' + name + '.');
+  } catch (e) { toast(e.message, true); }
+}
+async function loadEvents() {
+  try {
+    const rows = await call(`/api/events?stream=${encodeURIComponent($('ev-stream').value)}&limit=${$('ev-limit').value}`);
+    $('ev-table').innerHTML = rows.map(r =>
+      `<tr><td class="mono">${r.systemTime}</td><td class="mono muted">${r.applicationTime}</td>
+           <td class="mono">${JSON.stringify(r.payload)}</td>
+           <td class="mono muted">${r.provenanceStart !== undefined
+               ? '[' + r.provenanceStart + ', ' + r.provenanceEnd + ']' : ''}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">Nothing stored yet.</td></tr>';
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- query ---------------- */
+const QUERY_EXAMPLES = {
+  query:  'SELECT * FROM SENSORS WHERE reading > 900',
+  whatif: 'SELECT * FROM MATCH(sensorId:INTEGER, reading:INTEGER) WHERE reading > 500'
+};
+function queryExample(kind) { $('q-text').value = QUERY_EXAMPLES[kind]; }
+
+/* An empty bound is left out rather than sent: Long.MAX_VALUE does not survive a JavaScript
+   number, and the request defaults to the full interval when the field is absent. */
+function queryBody() {
+  const body = { query: $('q-text').value };
+  if ($('q-from').value !== '') body.startTime = Number($('q-from').value);
+  if ($('q-to').value !== '') body.endTime = Number($('q-to').value);
+  return body;
+}
+
+function showQueryRows(rows, note) {
+  $('q-count').textContent = rows.length + ' event(s)' + (note ? ' — ' + note : '');
+  $('q-table').innerHTML = rows.map(r =>
+    `<tr><td class="mono">${r.systemTime}</td><td class="mono muted">${r.applicationTime}</td>
+         <td class="mono">${JSON.stringify(r.payload)}</td></tr>`).join('')
+    || '<tr><td colspan="3" class="muted">No events matched.</td></tr>';
+  toast(rows.length + ' event(s).');
+}
+
+async function runQuery() {
+  try {
+    await call('/queue/await','POST');
+    const data = await call('/queue/query','POST', queryBody());
+    showQueryRows(data.events.map(splitEvent));
+  } catch (e) { toast(e.message, true); }
+}
+
+/** What-if answers with events only, so its attributes come back in order, without names. */
+async function runWhatIf() {
+  try {
+    await call('/queue/await','POST');
+    const events = await call('/queue/whatif','POST', queryBody());
+    showQueryRows(events.map(e => ({
+      systemTime: e.systemTimeStart, applicationTime: e.tstart, payload: e.attributes
+    })), 'attributes in schema order');
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- verify ----------------
+   The engine answers verify with the contributing events of every stream merged into one
+   list, in system time order, which is the order they reached the engine. */
+function renderEvidence(target, events, systemTime) {
+  if (!events || !events.length) {
+    target.innerHTML = '<p class="muted">No contributing event for this result.</p>';
+    return;
+  }
+  const rows = events.map(splitEvent);
+  target.innerHTML = `
+    <p class="muted">${rows.length} event(s) behind result ${systemTime}</p>
+    <table><thead><tr><th>System time</th><th>Application time</th><th>Event</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="mono">${r.systemTime}</td>
+        <td class="mono muted">${r.applicationTime}</td>
+        <td class="mono">${JSON.stringify(r.payload)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function verifyInto(target, tag, systemTime) {
+  target.innerHTML = '<p class="muted">Reading the journal&hellip;</p>';
+  try {
+    renderEvidence(target, await call('/queue/verify','POST',
+      { tag, systemTime: Number(systemTime) }), systemTime);
+  } catch (e) { target.innerHTML = `<p class="muted">${e.message}</p>`; }
+}
+
+function runVerify() {
+  verifyInto($('v-evidence'), $('v-tag').value, $('v-time').value);
+}
+
+async function loadResultsForTag() {
+  try {
+    const rows = await call(`/api/events?stream=${encodeURIComponent($('v-tag').value)}&limit=40`);
+    $('v-results').innerHTML = rows.map(r =>
+      `<tr class="click" onclick="pickResult(${r.systemTime})">
+         <td class="mono">${r.systemTime}</td><td class="mono">${JSON.stringify(r.payload)}</td>
+         <td class="mono muted">[${r.provenanceStart}, ${r.provenanceEnd}]</td></tr>`).join('')
+      || '<tr><td colspan="3" class="muted">This subscription has not produced anything yet.</td></tr>';
+  } catch (e) { toast(e.message, true); }
+}
+function pickResult(systemTime) { $('v-time').value = systemTime; runVerify(); }
+
+/* ---------------- live feed ---------------- */
+function addAlert(alert) {
+  const row = document.createElement('tr');
+  row.className = 'click';
+  row.innerHTML = `<td class="tag">${alert.tag}</td><td class="mono">${alert.systemTime}</td>
+                   <td class="mono">${JSON.stringify(alert.payload)}</td>`;
+  row.onclick = () => verifyInto($('alert-evidence'), alert.tag, alert.systemTime);
+  const body = $('alert-table');
+  body.insertBefore(row, body.firstChild);
+  while (body.rows.length > 80) body.deleteRow(body.rows.length - 1);
+}
+new EventSource('/api/alerts').addEventListener('alert', e => addAlert(JSON.parse(e.data)));
+
+refresh();
+setInterval(refresh, 20000);
+</script>
+</body>
+</html>

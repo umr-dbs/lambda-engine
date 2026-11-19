@@ -1,0 +1,27 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>de.umr.lambda</groupId>
+		<artifactId>lambda-parent</artifactId>
+		<version>${revision}</version>
+	</parent>
+	<artifactId>lambda-jepc-ql</artifactId>
+	<name>Lambda Engine - JEPC query language interface</name>
+
+	<dependencies>
+		<dependency>
+			<groupId>de.umr.lambda</groupId>
+			<artifactId>lambda-ql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>de.umr.jepc.v2</groupId>
+			<artifactId>jepc-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>de.umr.jepc.v2</groupId>
+			<artifactId>jepc-addons</artifactId>
+		</dependency>
+	</dependencies>
+</project>

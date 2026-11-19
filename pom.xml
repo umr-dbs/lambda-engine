@@ -1,0 +1,246 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>de.umr.lambda</groupId>
+	<artifactId>lambda-parent</artifactId>
+	<version>${revision}</version>
+	<packaging>pom</packaging>
+
+	<name>Lambda Engine</name>
+	<description>The Lambda Engine fuses ChronicleDB and JEPC for unified Event Processing.</description>
+
+	<modules>
+		<module>lambda-ql</module>
+		<module>lambda-jepc-ql</module>
+		<module>lambda-rest-service</module>
+        <module>lambda-web-app</module>
+    </modules>
+
+	<properties>
+		<revision>0.7.1</revision>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<jdk.version>10</jdk.version>
+
+		<maven.compiler.version>3.10.1</maven.compiler.version>
+		<maven.flatten.version>1.2.7</maven.flatten.version>
+
+		<log4j.version>2.19.0</log4j.version>
+		<junit.version>4.13.2</junit.version>
+		<lombok.version>1.18.24</lombok.version>
+		<metainf-services.version>1.9</metainf-services.version>
+
+		<epcommon.version>0.2.0</epcommon.version>
+		<jepc.version>2.5.1</jepc.version>
+		<chronicle.version>0.3.3</chronicle.version>
+		<jackson.version>2.14.1</jackson.version>
+		<antlr.version>4.11.1</antlr.version>
+	</properties>
+
+	<repositories>
+		<repository>
+			<id>umr-gitlab-cep-artifacts</id>
+			<url>https://gitlab.uni-marburg.de/api/v4/projects/1399/packages/maven</url>
+		</repository>
+	</repositories>
+
+	<distributionManagement>
+		<repository>
+			<id>umr-gitlab-cep-artifacts</id>
+			<url>https://gitlab.uni-marburg.de/api/v4/projects/1399/packages/maven</url>
+		</repository>
+		<snapshotRepository>
+			<id>umr-gitlab-cep-artifacts</id>
+			<url>https://gitlab.uni-marburg.de/api/v4/projects/1399/packages/maven</url>
+		</snapshotRepository>
+	</distributionManagement>
+
+	<dependencyManagement>
+		<dependencies>
+			<!-- INTERNAL -->
+			<dependency>
+				<groupId>de.umr.lambda</groupId>
+				<artifactId>lambda-ql</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.lambda</groupId>
+				<artifactId>lambda-jepc-ql</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- ChronicleDB -->
+			<dependency>
+				<groupId>de.umr.chronicledb</groupId>
+				<artifactId>chronicledb-event</artifactId>
+				<version>${chronicle.version}</version>
+			</dependency>
+			<!-- Event Processing Commons -->
+			<dependency>
+				<groupId>de.umr.event</groupId>
+				<artifactId>event-data-model</artifactId>
+				<version>${epcommon.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.event</groupId>
+				<artifactId>event-expressions</artifactId>
+				<version>${epcommon.version}</version>
+			</dependency>
+			<!-- JEPC -->
+			<dependency>
+				<groupId>de.umr.jepc.v2.provider</groupId>
+				<artifactId>jepc-api</artifactId>
+				<version>${jepc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.jepc.v2</groupId>
+				<artifactId>jepc-api</artifactId>
+				<version>${jepc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.jepc.v2</groupId>
+				<artifactId>jepc-addons</artifactId>
+				<version>${jepc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.jepc.v2.provider</groupId>
+				<artifactId>jepc-default-provider</artifactId>
+				<version>${jepc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>de.umr.jepc.v2.bridges</groupId>
+				<artifactId>jepc-native-bridge</artifactId>
+				<version>${jepc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-slf4j-impl</artifactId>
+				<version>${log4j.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-jul</artifactId>
+				<version>${log4j.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-core</artifactId>
+				<version>${log4j.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.logging.log4j</groupId>
+				<artifactId>log4j-api</artifactId>
+				<version>${log4j.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.antlr</groupId>
+				<artifactId>antlr4-runtime</artifactId>
+				<version>${antlr.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<dependencies>
+		<!-- Lombok -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>${lombok.version}</version>
+			<scope>provided</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.kohsuke.metainf-services</groupId>
+			<artifactId>metainf-services</artifactId>
+			<version>${metainf-services.version}</version>
+			<scope>provided</scope>
+		</dependency>
+
+		<!-- JUnit -->
+		<dependency>
+			<groupId>junit</groupId>
+			<artifactId>junit</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-compiler-plugin</artifactId>
+					<version>${maven.compiler.version}</version>
+					<configuration>
+						<source>${jdk.version}</source>
+						<target>${jdk.version}</target>
+						<encoding>${project.build.sourceEncoding}</encoding>
+					</configuration>
+				</plugin>
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>flatten-maven-plugin</artifactId>
+					<version>${maven.flatten.version}</version>
+					<configuration>
+						<updatePomFile>true</updatePomFile>
+						<flattenMode>resolveCiFriendliesOnly</flattenMode>
+					</configuration>
+					<executions>
+						<execution>
+							<id>flatten</id>
+							<phase>process-resources</phase>
+							<goals>
+								<goal>flatten</goal>
+							</goals>
+						</execution>
+						<execution>
+							<id>flatten.clean</id>
+							<phase>clean</phase>
+							<goals>
+								<goal>clean</goal>
+							</goals>
+						</execution>
+					</executions>
+				</plugin>
+				<!--This plugin's configuration is used to store Eclipse m2e settings 
+					only. It has no influence on the Maven build itself. -->
+				<plugin>
+					<groupId>org.eclipse.m2e</groupId>
+					<artifactId>lifecycle-mapping</artifactId>
+					<version>1.0.0</version>
+					<configuration>
+						<lifecycleMappingMetadata>
+							<pluginExecutions>
+								<pluginExecution>
+									<pluginExecutionFilter>
+										<groupId>
+											org.codehaus.mojo
+										</groupId>
+										<artifactId>
+											flatten-maven-plugin
+										</artifactId>
+										<versionRange>
+											[1.1.0,)
+										</versionRange>
+										<goals>
+											<goal>flatten</goal>
+										</goals>
+									</pluginExecutionFilter>
+									<action>
+										<ignore></ignore>
+									</action>
+								</pluginExecution>
+							</pluginExecutions>
+						</lifecycleMappingMetadata>
+					</configuration>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+		<plugins>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>flatten-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+</project>

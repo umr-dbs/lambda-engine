@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>de.umr.lambda</groupId>
+		<artifactId>lambda-parent</artifactId>
+		<version>${revision}</version>
+	</parent>
+	<artifactId>lambda-ql</artifactId>
+	<name>Lambda Engine - Query Language</name>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.antlr</groupId>
+			<artifactId>antlr4-runtime</artifactId>
+		</dependency>
+		<!-- https://mvnrepository.com/artifact/org.locationtech.jts/jts -->
+		<dependency>
+			<groupId>de.umr.event</groupId>
+			<artifactId>event-data-model</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>de.umr.event</groupId>
+			<artifactId>event-expressions</artifactId>
+		</dependency>
+		
+		<dependency>
+			<groupId>org.apache.logging.log4j</groupId>
+			<artifactId>log4j-core</artifactId>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.antlr</groupId>
+				<artifactId>antlr4-maven-plugin</artifactId>
+				<version>${antlr.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>antlr4</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<visitor>true</visitor>
+					<listener>false</listener>
+					<sourceDirectory>${basedir}/src/main/antlr4</sourceDirectory>
+					<outputDirectory>${basedir}/target/generated-sources/antlr4/de/umr/lambda/ql/lang/generated</outputDirectory>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
